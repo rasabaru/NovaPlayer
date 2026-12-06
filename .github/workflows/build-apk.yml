@@ -4,7 +4,8 @@ name: Build Nova Player APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -24,25 +25,37 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          cmdline-tools-version: '15859902'
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Extract Android project ZIP
+        run: |
+          unzip -q NovaPlayer-Android-Project-2.zip -d extracted
+          test -f extracted/NovaPlayer/settings.gradle
+          test -f extracted/NovaPlayer/app/build.gradle
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project ZIP
-        run: |
-          unzip -q NovaPlayer-Android-Project-2.zip -d extracted
-          test -f extracted/NovaPlayer/settings.gradle
-
-      - name: Build debug APK
+      - name: Build Nova Player APK
         working-directory: extracted/NovaPlayer
-        run: gradle --no-daemon assembleDebug
+        run: |
+          gradle --no-daemon :app:assembleDebug
 
-      - name: Upload APK artifact
+      - name: Prepare APK
+        run: |
+          cp extracted/NovaPlayer/app/build/outputs/apk/debug/app-debug.apk NovaPlayer.apk
+
+      - name: Upload Nova Player APK
         uses: actions/upload-artifact@v4
         with:
-          name: NovaPlayer
-          path: extracted/NovaPlayer/app/build/outputs/apk/debug/app-debug.apk
+          name: NovaPlayer-APK
+          path: NovaPlayer.apk
           if-no-files-found: error
