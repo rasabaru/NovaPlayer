@@ -38,6 +38,37 @@ jobs:
           unzip -q NovaPlayer-Android-Project-2.zip -d extracted
           test -f extracted/NovaPlayer/settings.gradle
           test -f extracted/NovaPlayer/app/build.gradle
+      - name: Fix Java and Kotlin JVM target
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          p = Path("extracted/NovaPlayer/app/build.gradle")
+          s = p.read_text()
+
+          if "sourceCompatibility JavaVersion.VERSION_17" not in s:
+              needle = "    defaultConfig {"
+
+              if needle not in s:
+                  raise SystemExit("defaultConfig not found")
+
+              insert = """    compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+
+          """
+
+              s = s.replace(needle, insert + needle, 1)
+              p.write_text(s)
+
+          print("Java and Kotlin targets configured to 17")
+          PY
+
 
       - name: Set up Gradle 8.9
         uses: gradle/actions/setup-gradle@v4
